@@ -24,7 +24,9 @@ import com.example.patasla.ui.viewmodel.LoadState
 fun PetDetailsScreen(
     state: LoadState<Pet>,
     savedPet: FavoritePetEntity?,
+    listedPet: Pet?,
     submitting: Boolean,
+    canManage: (Pet) -> Boolean,
     onRetry: () -> Unit,
     onFavorite: (FavoritePetEntity) -> Unit,
     onEdit: (Long) -> Unit,
@@ -40,16 +42,19 @@ fun PetDetailsScreen(
             when (state) {
                 LoadState.Loading -> LoadingContent("Carregando detalhes…")
                 is LoadState.Error -> {
-                    if (savedPet != null) {
-                        PetSummary(savedPet, true) { onFavorite(savedPet) }
+                    val summary = savedPet ?: listedPet?.asFavorite()
+                    if (summary != null) {
+                        PetSummary(summary, savedPet != null, listedPet?.photoUrls.orEmpty()) {
+                            onFavorite(summary)
+                        }
                     }
                     ErrorContent(state.message, onRetry)
                 }
                 is LoadState.Ready -> {
                     val pet = state.value
                     val summary = pet.asFavorite()
-                    PetSummary(summary, savedPet != null) { onFavorite(summary) }
-                    if (pet.isFromPatasLa) {
+                    PetSummary(summary, savedPet != null, pet.photoUrls) { onFavorite(summary) }
+                    if (canManage(pet)) {
                         var confirm by rememberSaveable(pet.id) { mutableStateOf(false) }
                         if (submitting) {
                             LoadingContent("Excluindo animal…")
@@ -92,11 +97,17 @@ fun PetDetailsScreen(
 }
 
 @Composable
-private fun PetSummary(pet: FavoritePetEntity, favorite: Boolean, onFavorite: () -> Unit) {
+private fun PetSummary(
+    pet: FavoritePetEntity,
+    favorite: Boolean,
+    photoUrls: List<String>,
+    onFavorite: () -> Unit
+) {
     Box {
         PetPhoto(
             pet.photoUrl, "Foto de ${pet.name}",
-            Modifier.fillMaxWidth().heightIn(max = 360.dp).aspectRatio(1.35f).clip(RoundedCornerShape(20.dp))
+            Modifier.fillMaxWidth().heightIn(max = 360.dp).aspectRatio(1.35f).clip(RoundedCornerShape(20.dp)),
+            alternateUrls = photoUrls
         )
         FavoriteButton(favorite, onFavorite, Modifier.align(Alignment.TopEnd).padding(10.dp))
     }

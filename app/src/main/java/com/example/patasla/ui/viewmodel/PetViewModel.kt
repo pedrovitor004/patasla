@@ -43,6 +43,8 @@ class PetViewModel(private val repository: PetRepository) : ViewModel() {
         reloadList()
     }
 
+    fun canManage(pet: Pet): Boolean = repository.canManage(pet)
+
     fun search(query: String) = _list.update { it.copy(query = query) }
 
     fun onlyPatasLa(enabled: Boolean) = _list.update { it.copy(onlyPatasLa = enabled) }

@@ -22,7 +22,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK)
         )
         val factory = PetViewModelFactory(
-            PetRepository(RetrofitClient.pets, AppDatabase.getInstance(applicationContext).favoritePets())
+            PetRepository(
+                RetrofitClient.pets,
+                AppDatabase.getInstance(applicationContext).favoritePets(),
+                getSharedPreferences("pet_ownership", MODE_PRIVATE)
+            )
         )
         setContent {
             PatasLaTheme {

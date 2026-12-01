@@ -23,6 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,13 +37,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.patasla.R
 import com.example.patasla.data.local.entity.FavoritePetEntity
+import com.example.patasla.data.model.isPhotoUrl
 
 @Composable
 fun PetCard(
     pet: FavoritePetEntity,
     favorite: Boolean,
     onOpen: () -> Unit,
-    onFavorite: () -> Unit
+    onFavorite: () -> Unit,
+    alternateUrls: List<String> = emptyList()
 ) {
     Card(
         onClick = onOpen,
@@ -49,7 +55,10 @@ fun PetCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box {
-            PetPhoto(pet.photoUrl, "Foto de ${pet.name}", Modifier.fillMaxWidth().height(164.dp))
+            PetPhoto(
+                pet.photoUrl, "Foto de ${pet.name}", Modifier.fillMaxWidth().height(164.dp),
+                alternateUrls
+            )
             FavoriteButton(
                 favorite, onFavorite,
                 Modifier.align(Alignment.TopEnd).padding(8.dp)
@@ -76,7 +85,17 @@ fun PetCard(
 }
 
 @Composable
-fun PetPhoto(url: String?, description: String, modifier: Modifier = Modifier) {
+fun PetPhoto(
+    url: String?,
+    description: String,
+    modifier: Modifier = Modifier,
+    alternateUrls: List<String> = emptyList()
+) {
+    val urls = remember(url, alternateUrls) {
+        (listOfNotNull(url) + alternateUrls).filter(::isPhotoUrl).distinct()
+    }
+    var photoIndex by remember(urls) { mutableIntStateOf(0) }
+    val currentUrl = urls.getOrNull(photoIndex)
     Box(
         modifier.background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center
@@ -87,12 +106,17 @@ fun PetPhoto(url: String?, description: String, modifier: Modifier = Modifier) {
             modifier = Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary
         )
-        AsyncImage(
-            model = url,
-            contentDescription = description,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        if (currentUrl != null) {
+            AsyncImage(
+                model = currentUrl,
+                contentDescription = description,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                onError = {
+                    if (urls.getOrNull(photoIndex) == currentUrl) photoIndex++
+                }
+            )
+        }
     }
 }
 

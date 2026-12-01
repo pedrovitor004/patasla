@@ -148,7 +148,10 @@ fun AppNavigation(viewModel: PetViewModel) {
                 LaunchedEffect(id) { viewModel.loadDetails(id) }
                 PetDetailsScreen(
                     details.result.takeIf { details.id == id } ?: LoadState.Loading,
-                    favorites.firstOrNull { pet -> pet.id == id }, submitting,
+                    savedPet = favorites.firstOrNull { pet -> pet.id == id },
+                    listedPet = (list.result as? LoadState.Ready)?.value?.firstOrNull { pet -> pet.id == id },
+                    submitting = submitting,
+                    canManage = viewModel::canManage,
                     onRetry = { viewModel.loadDetails(id) },
                     onFavorite = viewModel::toggleFavorite,
                     onEdit = { petId -> nav.navigate("$EDIT/$petId") { launchSingleTop = true } },
@@ -168,10 +171,10 @@ fun AppNavigation(viewModel: PetViewModel) {
                     is LoadState.Error -> ErrorContent(result.message) { viewModel.loadDetails(id) }
                     is LoadState.Ready -> {
                         val pet = result.value
-                        if (pet.isFromPatasLa) {
+                        if (viewModel.canManage(pet)) {
                             PetFormScreen(pet, submitting, onSave = { viewModel.save(id, it, pet.category) })
                         } else {
-                            EmptyContent("Edição indisponível", "Somente animais do PatasLá podem ser alterados.")
+                            EmptyContent("Edição indisponível", "Somente cadastros feitos nesta instalação podem ser alterados.")
                         }
                     }
                 }

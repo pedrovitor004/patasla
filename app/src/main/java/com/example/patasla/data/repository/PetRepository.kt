@@ -1,5 +1,6 @@
 package com.example.patasla.data.repository
 
+import android.content.SharedPreferences
 import com.example.patasla.data.local.dao.FavoritePetDao
 import com.example.patasla.data.local.entity.FavoritePetEntity
 import com.example.patasla.data.model.PATASLA_TAG
@@ -12,7 +13,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 
-class PetRepository(private val api: PetApiService, private val dao: FavoritePetDao) {
+class PetRepository(
+    private val api: PetApiService,
+    private val dao: FavoritePetDao,
+    private val ownership: SharedPreferences
+) {
     val favorites = dao.observeAll()
     private val favoriteChanges = Mutex()
     private val random = SecureRandom()
@@ -32,6 +37,7 @@ class PetRepository(private val api: PetApiService, private val dao: FavoritePet
         // IDs abaixo de 2^53 preservam a precisão inclusive em clientes JavaScript.
         val id = (random.nextLong() and ((1L shl 52) - 1)) + (1L shl 52)
         api.create(draft.copy(id = id, tags = listOf(Tag(null, PATASLA_TAG)))).checkStatus()
+        ownership.edit().putBoolean(id.toString(), true).apply()
     }
 
     suspend fun update(id: Long, draft: Pet) = favoriteChanges.withLock {
@@ -44,6 +50,7 @@ class PetRepository(private val api: PetApiService, private val dao: FavoritePet
     suspend fun delete(id: Long) = favoriteChanges.withLock {
         requireOwned(id)
         api.delete(id).checkStatus()
+        ownership.edit().remove(id.toString()).apply()
         dao.remove(id)
     }
 
@@ -55,8 +62,13 @@ class PetRepository(private val api: PetApiService, private val dao: FavoritePet
         dao.update(pet.asFavorite())
     }
 
+    fun canManage(pet: Pet): Boolean =
+        pet.isFromPatasLa && ownership.getBoolean(pet.id.toString(), false)
+
     private suspend fun requireOwned(id: Long): Pet = details(id).also {
-        if (!it.isFromPatasLa) throw PetDataException("Somente animais do PatasLá podem ser alterados.")
+        if (!canManage(it)) {
+            throw PetDataException("Somente cadastros feitos nesta instalação podem ser alterados.")
+        }
     }
 }
 

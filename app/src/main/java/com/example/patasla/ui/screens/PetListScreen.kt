@@ -118,7 +118,10 @@ fun PetListScreen(
                 }
                 items(pets, key = { it.id }) { pet ->
                     val summary = pet.asFavorite()
-                    PetCard(summary, pet.id in favorites, { onOpen(pet.id) }, { onFavorite(summary) })
+                    PetCard(
+                        summary, pet.id in favorites, { onOpen(pet.id) }, { onFavorite(summary) },
+                        alternateUrls = pet.photoUrls
+                    )
                 }
             }
         }

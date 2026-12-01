@@ -22,6 +22,17 @@ data class PetListState(
             (!onlyPatasLa || pet.isFromPatasLa) &&
                 (pet.displayName.contains(searchTerm, ignoreCase = true) ||
                     pet.categoryName.contains(searchTerm, ignoreCase = true))
+        }.distinctBy { pet ->
+            if (pet.isFromPatasLa) {
+                listOf(pet.id)
+            } else {
+                listOf(
+                    pet.displayName.trim().lowercase(),
+                    pet.categoryName.trim().lowercase(),
+                    pet.status,
+                    pet.photoUrl
+                )
+            }
         }
     }
 }
