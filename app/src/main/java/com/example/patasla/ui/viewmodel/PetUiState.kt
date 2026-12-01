@@ -16,9 +16,13 @@ data class PetListState(
     val onlyPatasLa: Boolean = false,
     val result: LoadState<List<Pet>> = LoadState.Loading
 ) {
-    fun filter(pets: List<Pet>) = pets.filter {
-        (!onlyPatasLa || it.isFromPatasLa) &&
-            it.displayName.contains(query.trim(), ignoreCase = true)
+    fun filter(pets: List<Pet>): List<Pet> {
+        val searchTerm = query.trim()
+        return pets.filter { pet ->
+            (!onlyPatasLa || pet.isFromPatasLa) &&
+                (pet.displayName.contains(searchTerm, ignoreCase = true) ||
+                    pet.categoryName.contains(searchTerm, ignoreCase = true))
+        }
     }
 }
 
