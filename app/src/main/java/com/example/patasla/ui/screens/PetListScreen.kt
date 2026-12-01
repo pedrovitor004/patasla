@@ -71,7 +71,7 @@ fun PetListScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     singleLine = true,
-                    label = { Text("Pesquisar por nome") },
+                    label = { Text("Pesquisar por nome ou tipo") },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     trailingIcon = {
                         if (state.query.isNotEmpty()) {
